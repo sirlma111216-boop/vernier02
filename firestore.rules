@@ -10,8 +10,7 @@ service cloud.firestore {
     function groupPath(cid,gid) { return /databases/$(database)/documents/classes/$(cid)/groups/$(gid); }
     function member(cid) { return signedIn() && exists(studentPath(cid)); }
     function groupMember(cid,gid) { return member(cid) && get(studentPath(cid)).data.groupId == gid; }
-    function preSubmitted(cid) { return member(cid) && exists(/databases/$(database)/documents/classes/$(cid)/students/$(request.auth.uid)/responses/pre); }
-    function experimenter(cid,gid) { return groupMember(cid,gid) && preSubmitted(cid) && get(groupPath(cid,gid)).data.experimenterUid == request.auth.uid; }
+    function experimenter(cid,gid) { return groupMember(cid,gid) && get(groupPath(cid,gid)).data.experimenterUid == request.auth.uid; }
     function answer(a,id,why) {
       return a[id] is map && a[id].choice is string && a[id].choice.size() <= 40 &&
         (!why || (a[id].reason is string && a[id].reason.size() <= 40));
@@ -53,14 +52,14 @@ service cloud.firestore {
           !exists(studentPath(cid)) && getAfter(studentPath(cid)).data.groupId == gid &&
           getAfter(studentPath(cid)).data.uid == request.auth.uid
         ) || (
-          groupMember(cid,gid) && preSubmitted(cid) && resource.data.experimenterUid == null &&
+          groupMember(cid,gid) && resource.data.experimenterUid == null &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['experimenterUid','experimentId']) &&
           request.resource.data.experimenterUid == request.auth.uid &&
           request.resource.data.experimentId == 'lauric-cooling'
         );
 
         match /batches/{bid} {
-          allow get: if classTeacher(cid) || (groupMember(cid,gid) && preSubmitted(cid));
+          allow get: if classTeacher(cid) || groupMember(cid,gid);
           allow list: if classTeacher(cid);
           allow create: if (bid.matches('history_[0-9]+') && experimenter(cid,gid) &&
             request.resource.data == get(/databases/$(database)/documents/classes/$(cid)/groups/$(gid)/batches/current).data) ||
@@ -110,14 +109,14 @@ service cloud.firestore {
             request.resource.data.exposedBeforeSubmission == false &&
             request.resource.data.keys().hasOnly(['instrumentId','instrumentVersion','phase','classId','groupId','studentUid','studentCode','answers','submittedAt','exposedBeforeSubmission','revision']) &&
             completeAnswers(request.resource.data.answers) &&
-            (phase == 'pre' || (preSubmitted(cid) && exists(/databases/$(database)/documents/classes/$(cid)/students/$(uid)/work/conclusion)));
+            (phase == 'pre' || exists(/databases/$(database)/documents/classes/$(cid)/students/$(uid)/work/conclusion));
           allow update, delete: if false;
           match /revisions/{revision} { allow get, list, create: if classTeacher(cid); allow update, delete: if false; }
         }
         match /work/{wid} {
           allow get: if signedIn() && request.auth.uid == uid || classTeacher(cid);
           allow list: if classTeacher(cid);
-          allow create, update: if wid == 'conclusion' && signedIn() && request.auth.uid == uid && preSubmitted(cid) &&
+          allow create, update: if wid == 'conclusion' && signedIn() && request.auth.uid == uid && member(cid) &&
             request.resource.data.keys().hasOnly(['reflection','updatedAt']) &&
             request.resource.data.reflection is map && request.resource.data.updatedAt == request.time;
           allow delete: if false;
@@ -125,7 +124,7 @@ service cloud.firestore {
         match /ack/{aid} {
           allow get: if signedIn() && request.auth.uid == uid || classTeacher(cid);
           allow list: if classTeacher(cid);
-          allow create, update: if aid == 'current' && signedIn() && request.auth.uid == uid && preSubmitted(cid) &&
+          allow create, update: if aid == 'current' && signedIn() && request.auth.uid == uid && member(cid) &&
             request.resource.data.keys().hasOnly(['revision','batchId','confirmedAt']) &&
             request.resource.data.revision == get(/databases/$(database)/documents/classes/$(cid)/groups/$(get(studentPath(cid)).data.groupId)/batches/current).data.revision &&
             request.resource.data.batchId == get(/databases/$(database)/documents/classes/$(cid)/groups/$(get(studentPath(cid)).data.groupId)/batches/current).data.batchId &&

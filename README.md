@@ -17,12 +17,12 @@ Spark 플랜에도 Firestore 읽기·쓰기·저장 용량의 무료 할당량�
 
 1. Firebase Console에서 `rauric` 프로젝트를 연다. 2026-12-08 기준 Authentication의 **익명**, **이메일/비밀번호** 제공업체와 기본 Firestore 데이터베이스(서울)가 생성되어 있다.
 2. 웹 공개 구성은 `public/firebase-config.js`에 있다. Firebase 웹 구성값은 브라우저에서 사용하므로 Git 기반 정적 배포에도 포함한다. 서비스 계정 키와 교사 비밀번호는 넣지 않는다.
-3. `rauric` 프로젝트에는 2026-12-08에 `firestore.rules`를 콘솔에서 게시했다. 이후 규칙을 바꾸면 저장소 루트에서 `npx firebase-tools login`, `npx firebase-tools use rauric`, `npx firebase-tools deploy --only firestore:rules`를 실행한다. `firebase.json`은 Firestore 규칙만 배포한다.
+3. `rauric` 프로젝트에는 2026-12-08에 `firestore.rules`를 게시했다. 이후 규칙을 바꾸면 저장소 루트에서 `npx firebase-tools deploy --only firestore:rules --project rauric`를 실행한다. `firebase.json`은 Firestore 규칙과 정적 Hosting을 설정한다.
 4. 교사 이메일/비밀번호 계정 `sirlma111216@gmail.com`과 해당 UID의 `teachers/{교사_UID}` 문서(Boolean `active = true`)를 2026-12-08에 만들었다. 앱의 보안 규칙은 클라이언트의 교사 문서 생성을 거부한다. 추가 교사는 Firebase Console 관리자가 같은 절차로 등록한다.
 5. 교사 전용 `answerKeys/lauric-v1` 문서도 2026-12-08에 설치했다. `https://rauric.web.app/teacher.html`에서 교사 계정으로 로그인하면 기록 조회·점수 내보내기가 가능하다. 같은 화면의 **6개 반 응답 대시보드**에서 별도 저장된 자료의 반별 요약, 문항별 정답률, 학생별 응답과 CSV를 볼 수 있다. 문항 버전이 변경되면 `teacher-answer-key.json`을 선택하여 정답 키를 다시 설치한다. 학생 앱에는 정답·점수를 표시하지 않는다.
 6. 교사 화면에서 학급 이름·모둠 수·정원·측정 설정을 정해 학급을 생성한다. 발급된 `classId`가 **학급 초대 코드**, 각 `groupId`가 **모둠 초대 코드**다. 두 값은 무작위 UUID이므로 해당 학생에게만 전달하고 공개 게시하지 않는다. 학생은 두 코드와 별도의 익명 학생 코드를 입력한다.
 7. Authentication → Settings → Authorized domains에 배포 도메인을 추가한다. 정적 사이트는 `public/`을 배포한다. 웹 Bluetooth 센서는 지원 브라우저의 HTTPS 또는 localhost에서 사용한다.
-8. 두 학생 브라우저와 교사 브라우저로 가입, 사전 제출, 실험자 지정, 측정 공유, 개인 결론, 사후 제출, 교사 내보내기를 리허설한다. Firebase 사용량과 규칙 거부 로그를 확인한 뒤 실제 수업에 적용한다.
+8. 사전·사후 검사는 각각 선택 사항이다. 학생은 사전 검사 없이 예상·안전 확인·측정으로 진행하고, 결론 뒤 사후 검사 없이 탐구 노트를 볼 수 있다. 두 검사를 모두 완료하지 않으면 짝 점수 비교에는 포함되지 않는다. 두 학생 브라우저와 교사 브라우저로 검사 참여·건너뛰기, 실험자 지정, 측정 공유, 개인 결론, 교사 내보내기를 리허설한다.
 
 Windows PowerShell 예:
 
@@ -35,7 +35,7 @@ npx firebase-tools deploy --only firestore:rules
 
 ## 기록과 분석
 
-사전·사후 최초 제출은 Firestore에서 수정·삭제할 수 없다. 교사 내보내기는 총점 10점과 별도의 답+까닭 3점 지표를 계산한다. 총점의 짝 비교는 사전·사후 10문항 완결, 동일 버전, 정답 미노출 개인만 포함한다. 앱의 로컬 저장은 진행 복구용이며 고부담 시험 보안 수단이 아니다. 정답 키가 공개 Git 저장소의 루트에 있다면 연구 대상자가 열람할 수 있으므로 운영 전 저장소 접근 권한을 제한하거나 별도 비공개 위치에 보관한다.
+참여한 사전·사후 검사의 최초 제출은 Firestore에서 수정·삭제할 수 없다. 교사 내보내기는 총점 10점과 별도의 답+까닭 3점 지표를 계산한다. 총점의 짝 비교는 사전·사후 10문항 완결, 동일 버전, 정답 미노출 개인만 포함한다. 앱의 로컬 저장은 진행 복구용이며 고부담 시험 보안 수단이 아니다. 교사 정답 키 파일은 Git에서 제외한다.
 
 과거 Supabase 자료는 새 Firebase 시행으로 자동 이관하지 않는다. 기존 자료가 필요하면 별도로 백업하고 출처·측정 시점·스키마를 보존해 검토한다. Cloudflare의 앱 전용 `SUPABASE_URL`, `SUPABASE_ANON_KEY` 환경변수는 다른 앱의 사용 여부를 확인한 뒤 제거할 수 있다.
 

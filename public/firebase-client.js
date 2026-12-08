@@ -49,9 +49,8 @@ export async function connectFirebase(){
       await fs.runTransaction(db,async tx=>{
         const old=await tx.get(ref);if(old.exists())throw Error('최초 응답이 이미 제출되었습니다.');
         if(phase==='post'){
-          const pre=await tx.get(responseRef(classId,'pre'));
           const conclusion=await tx.get(fs.doc(db,'classes',classId,'students',uid,'work','conclusion'));
-          if(!pre.exists()||!conclusion.exists())throw Error('탐구와 자기 결론을 먼저 완료하세요.');
+          if(!conclusion.exists())throw Error('탐구와 자기 결론을 먼저 완료하세요.');
         }
         tx.set(ref,{instrumentId:'lauric-concept',instrumentVersion:'v1.0',phase,classId,groupId:m.groupId,studentUid:uid,studentCode:m.studentCode,answers,submittedAt:fs.serverTimestamp(),exposedBeforeSubmission:Boolean(exposed),revision:0});
       });
@@ -59,7 +58,6 @@ export async function connectFirebase(){
     },
     async claimExperimenter({classId,experimentId}){
       const m=await present(studentRef(classId));if(!m)throw Error('학급 가입 기록이 없습니다.');
-      if(!(await present(responseRef(classId,'pre'))))throw Error('사전 검사를 먼저 완료하세요.');
       const ref=groupRef(classId,m.groupId);
       await fs.runTransaction(db,async tx=>{
         const g=await tx.get(ref);if(!g.exists())throw Error('모둠이 없습니다.');
