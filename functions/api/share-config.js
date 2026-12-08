@@ -7,17 +7,9 @@
 //
 // 필요한 환경변수: SUPABASE_URL, SUPABASE_ANON_KEY
 
-export async function onRequestGet({ env }) {
-  const url = (env.SUPABASE_URL || '').trim();
-  const anonKey = (env.SUPABASE_ANON_KEY || '').trim();
-  const body = (url && anonKey)
-    ? { configured: true, url, anonKey }
-    : { configured: false };
-
-  return new Response(JSON.stringify(body), {
-    headers: {
-      'content-type': 'application/json; charset=utf-8',
-      'cache-control': 'no-store',
-    },
+export async function onRequestGet() {
+  return new Response(JSON.stringify({ error: 'supabase_disconnected' }), {
+    status: 410,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
   });
 }

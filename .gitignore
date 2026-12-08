@@ -3,11 +3,14 @@
 .dev.vars.*
 .env
 .env.*
+teacher-answer-key.json
 *.key
 *.secret
 
 # 의존성 / 빌드 / 캐시
 node_modules/
+import-data/
+.firebase/
 .wrangler/
 dist/
 .cache/

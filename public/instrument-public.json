@@ -1,0 +1,334 @@
+{
+  "instrumentId": "lauric-concept",
+  "instrumentVersion": "v1.0",
+  "diagram": {
+    "points": [
+      [
+        0,
+        55
+      ],
+      [
+        1,
+        43
+      ],
+      [
+        3,
+        43
+      ],
+      [
+        4,
+        35
+      ]
+    ],
+    "segments": {
+      "A": [
+        0,
+        1
+      ],
+      "B": [
+        1,
+        3
+      ],
+      "C": [
+        3,
+        4
+      ]
+    },
+    "xLabel": "시간(분)",
+    "yLabel": "온도(℃)",
+    "description": "처음에는 모두 액체인 순수한 로르산을 천천히 냉각했어요. B의 중간에는 굳는 중이며, C가 시작될 때는 모두 굳었어요. 과냉각은 나타나지 않았어요."
+  },
+  "items": [
+    {
+      "id": "L01",
+      "version": "v1.0",
+      "prompt": "이 실험에서 온도 센서로 직접 읽는 값은 무엇인가요?",
+      "options": [
+        {
+          "id": "temperature",
+          "text": "로르산의 온도"
+        },
+        {
+          "id": "heat",
+          "text": "로르산이 내보낸 열의 양"
+        },
+        {
+          "id": "mass",
+          "text": "고체로 변한 로르산의 질량"
+        },
+        {
+          "id": "unknown",
+          "text": "잘 모르겠어요"
+        }
+      ],
+      "reasonOptions": null
+    },
+    {
+      "id": "L02",
+      "version": "v1.0",
+      "prompt": "그림의 A 구간에서 로르산의 온도는 어떻게 되나요?",
+      "options": [
+        {
+          "id": "constant",
+          "text": "거의 일정하다"
+        },
+        {
+          "id": "rising",
+          "text": "점점 높아진다"
+        },
+        {
+          "id": "falling",
+          "text": "점점 낮아진다"
+        },
+        {
+          "id": "unknown",
+          "text": "잘 모르겠어요"
+        }
+      ],
+      "reasonOptions": null
+    },
+    {
+      "id": "L03",
+      "version": "v1.0",
+      "prompt": "응고가 진행 중인 B 구간의 중간 시점에는 어떤 상태가 함께 있나요?",
+      "options": [
+        {
+          "id": "solid",
+          "text": "고체만 있다"
+        },
+        {
+          "id": "mixed",
+          "text": "액체와 고체가 함께 있다"
+        },
+        {
+          "id": "liquid",
+          "text": "액체만 있다"
+        },
+        {
+          "id": "unknown",
+          "text": "잘 모르겠어요"
+        }
+      ],
+      "reasonOptions": null
+    },
+    {
+      "id": "L04",
+      "version": "v1.0",
+      "prompt": "B 구간에서 열에너지는 어느 방향으로 이동하나요?",
+      "options": [
+        {
+          "id": "in",
+          "text": "주변에서 로르산으로"
+        },
+        {
+          "id": "out",
+          "text": "로르산에서 주변으로"
+        },
+        {
+          "id": "none",
+          "text": "어느 쪽으로도 이동하지 않는다"
+        },
+        {
+          "id": "unknown",
+          "text": "잘 모르겠어요"
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "no_heat",
+          "text": "온도가 일정하면 열이 이동하지 않아서"
+        },
+        {
+          "id": "absorb",
+          "text": "고체가 되려면 주변의 열을 받아야 해서"
+        },
+        {
+          "id": "release",
+          "text": "액체가 고체로 변할 때 열을 내보내서"
+        },
+        {
+          "id": "unknown",
+          "text": "잘 모르겠어요"
+        }
+      ]
+    },
+    {
+      "id": "L05",
+      "version": "v1.0",
+      "prompt": "B 구간의 온도가 일정한 까닭으로 가장 알맞은 것은?",
+      "options": [
+        {
+          "id": "sensor",
+          "text": "온도 센서가 더 이상 작동하지 않아서"
+        },
+        {
+          "id": "no_exchange",
+          "text": "주변과 열을 주고받지 않아서"
+        },
+        {
+          "id": "phase_change",
+          "text": "응고하면서 열을 내보내는 동안 상태 변화가 진행되어서"
+        },
+        {
+          "id": "unknown",
+          "text": "잘 모르겠어요"
+        }
+      ],
+      "reasonOptions": null
+    },
+    {
+      "id": "L06",
+      "version": "v1.0",
+      "prompt": "응고가 끝난 뒤 C 구간에서 계속 식고 있는 로르산의 상태는?",
+      "options": [
+        {
+          "id": "solid",
+          "text": "고체"
+        },
+        {
+          "id": "liquid",
+          "text": "액체"
+        },
+        {
+          "id": "gas",
+          "text": "기체"
+        },
+        {
+          "id": "unknown",
+          "text": "잘 모르겠어요"
+        }
+      ],
+      "reasonOptions": null
+    },
+    {
+      "id": "L07",
+      "version": "v1.0",
+      "prompt": "고체 로르산을 이루는 입자에 대한 설명으로 알맞은 것은?",
+      "options": [
+        {
+          "id": "still",
+          "text": "입자가 완전히 멈춰 있다"
+        },
+        {
+          "id": "vibrate",
+          "text": "입자가 제자리 부근에서 진동한다"
+        },
+        {
+          "id": "free",
+          "text": "입자가 자유롭게 멀리 이동한다"
+        },
+        {
+          "id": "unknown",
+          "text": "잘 모르겠어요"
+        }
+      ],
+      "reasonOptions": null
+    },
+    {
+      "id": "L08",
+      "version": "v1.0",
+      "prompt": "같은 순수한 로르산 10 g과 20 g을 같은 압력에서 천천히 냉각해요. 두 시료의 응고 온도는?",
+      "options": [
+        {
+          "id": "twenty",
+          "text": "20 g이 더 높다"
+        },
+        {
+          "id": "ten",
+          "text": "10 g이 더 높다"
+        },
+        {
+          "id": "same",
+          "text": "두 시료가 같다"
+        },
+        {
+          "id": "unknown",
+          "text": "잘 모르겠어요"
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "same_material",
+          "text": "같은 물질의 응고 온도는 양만으로 달라지지 않아서"
+        },
+        {
+          "id": "more_higher",
+          "text": "양이 많으면 반드시 더 높은 온도에서 굳어서"
+        },
+        {
+          "id": "small_still",
+          "text": "작은 시료의 입자는 운동하지 않아서"
+        },
+        {
+          "id": "unknown",
+          "text": "잘 모르겠어요"
+        }
+      ]
+    },
+    {
+      "id": "L09",
+      "version": "v1.0",
+      "prompt": "다른 순물질 X의 냉각 기록입니다. 굳는 동안 온도가 유지된 구간을 근거로 추정한 응고점은?",
+      "options": [
+        {
+          "id": "52",
+          "text": "52 ℃"
+        },
+        {
+          "id": "46",
+          "text": "46 ℃"
+        },
+        {
+          "id": "38",
+          "text": "38 ℃"
+        },
+        {
+          "id": "unknown",
+          "text": "잘 모르겠어요"
+        }
+      ],
+      "reasonOptions": null
+    },
+    {
+      "id": "L10",
+      "version": "v1.0",
+      "prompt": "고체인 순물질을 가열했더니 녹는 동안 온도가 거의 일정했어요. 녹는 동안 열에너지는?",
+      "options": [
+        {
+          "id": "out",
+          "text": "주변으로 나간다"
+        },
+        {
+          "id": "none",
+          "text": "이동하지 않는다"
+        },
+        {
+          "id": "in",
+          "text": "주변에서 물질로 들어온다"
+        },
+        {
+          "id": "unknown",
+          "text": "잘 모르겠어요"
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "no_heat",
+          "text": "온도가 일정하므로 열 이동이 없어서"
+        },
+        {
+          "id": "absorb",
+          "text": "고체가 액체로 변할 때 열을 받아서"
+        },
+        {
+          "id": "always_release",
+          "text": "상태가 변하면 항상 열을 내보내서"
+        },
+        {
+          "id": "unknown",
+          "text": "잘 모르겠어요"
+        }
+      ]
+    }
+  ]
+}

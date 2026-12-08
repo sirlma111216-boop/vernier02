@@ -1,0 +1,139 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function teacher() { return signedIn() && exists(/databases/$(database)/documents/teachers/$(request.auth.uid)) && get(/databases/$(database)/documents/teachers/$(request.auth.uid)).data.active == true; }
+    function classTeacher(cid) {
+      return teacher() && get(/databases/$(database)/documents/classes/$(cid)).data.teacherUid == request.auth.uid;
+    }
+    function studentPath(cid) { return /databases/$(database)/documents/classes/$(cid)/students/$(request.auth.uid); }
+    function groupPath(cid,gid) { return /databases/$(database)/documents/classes/$(cid)/groups/$(gid); }
+    function member(cid) { return signedIn() && exists(studentPath(cid)); }
+    function groupMember(cid,gid) { return member(cid) && get(studentPath(cid)).data.groupId == gid; }
+    function preSubmitted(cid) { return member(cid) && exists(/databases/$(database)/documents/classes/$(cid)/students/$(request.auth.uid)/responses/pre); }
+    function experimenter(cid,gid) { return groupMember(cid,gid) && preSubmitted(cid) && get(groupPath(cid,gid)).data.experimenterUid == request.auth.uid; }
+    function answer(a,id,why) {
+      return a[id] is map && a[id].choice is string && a[id].choice.size() <= 40 &&
+        (!why || (a[id].reason is string && a[id].reason.size() <= 40));
+    }
+    function completeAnswers(a) {
+      return a is map && a.keys().hasOnly(['L01','L02','L03','L04','L05','L06','L07','L08','L09','L10']) &&
+        a.keys().hasAll(['L01','L02','L03','L04','L05','L06','L07','L08','L09','L10']) &&
+        answer(a,'L01',false) && answer(a,'L02',false) && answer(a,'L03',false) && answer(a,'L04',true) &&
+        answer(a,'L05',false) && answer(a,'L06',false) && answer(a,'L07',false) && answer(a,'L08',true) &&
+        answer(a,'L09',false) && answer(a,'L10',true);
+    }
+
+    // 교사 UID 문서는 Firebase Console에서 프로젝트 소유자가 수동으로 만든다.
+    match /teachers/{uid} { allow get: if signedIn() && request.auth.uid == uid; allow list, write: if false; }
+    match /answerKeys/{id} { allow get, list, create, update: if teacher(); allow delete: if false; }
+    // 과거 응답 묶음은 현재 수업 문서와 분리한다. 교사만 읽고 적재한다.
+    match /studyImports/{dataset}/{collection}/{id} {
+      allow get, list, create, update: if teacher() && dataset == 'lauric_2026-06';
+      allow delete: if false;
+    }
+
+    match /classes/{cid} {
+      allow get: if classTeacher(cid) || member(cid);
+      allow list: if false;
+      allow create: if teacher() && request.resource.data.teacherUid == request.auth.uid &&
+        request.resource.data.keys().hasOnly(['title','teacherUid','requiredRuns','teacherSettings','createdAt']) &&
+        request.resource.data.createdAt == request.time;
+      allow update, delete: if classTeacher(cid);
+
+      match /groups/{gid} {
+        // 초대 코드와 동일한 무작위 문서 ID를 알아야 get 가능하다. 목록은 교사만 본다.
+        allow get: if signedIn() && cid.matches('[0-9a-f-]{36}') && gid.matches('[0-9a-f-]{36}');
+        allow list: if classTeacher(cid);
+        allow create, delete: if classTeacher(cid);
+        allow update: if classTeacher(cid) || (
+          signedIn() && resource.data.memberCount < resource.data.maxMembers &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberCount']) &&
+          request.resource.data.memberCount == resource.data.memberCount + 1 &&
+          !exists(studentPath(cid)) && getAfter(studentPath(cid)).data.groupId == gid &&
+          getAfter(studentPath(cid)).data.uid == request.auth.uid
+        ) || (
+          groupMember(cid,gid) && preSubmitted(cid) && resource.data.experimenterUid == null &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['experimenterUid','experimentId']) &&
+          request.resource.data.experimenterUid == request.auth.uid &&
+          request.resource.data.experimentId == 'lauric-cooling'
+        );
+
+        match /batches/{bid} {
+          allow get: if classTeacher(cid) || (groupMember(cid,gid) && preSubmitted(cid));
+          allow list: if classTeacher(cid);
+          allow create: if (bid.matches('history_[0-9]+') && experimenter(cid,gid) &&
+            request.resource.data == get(/databases/$(database)/documents/classes/$(cid)/groups/$(gid)/batches/current).data) ||
+            (bid == 'current' && experimenter(cid,gid) &&
+            request.resource.data.classId == cid && request.resource.data.groupId == gid &&
+            request.resource.data.experimentId == 'lauric-cooling' &&
+            request.resource.data.revision == 1 && request.resource.data.complete == true &&
+            request.resource.data.source == 'sensor' && request.resource.data.runs is list &&
+            request.resource.data.runs.size() >= 1 && request.resource.data.runs.size() <= 10 &&
+            request.resource.data.publishedAt == request.time);
+          allow update: if bid == 'current' && experimenter(cid,gid) &&
+            request.resource.data.classId == cid && request.resource.data.groupId == gid &&
+            request.resource.data.experimentId == resource.data.experimentId &&
+            request.resource.data.batchId == resource.data.batchId &&
+            request.resource.data.revision == resource.data.revision + 1 &&
+            request.resource.data.complete == true && request.resource.data.source == 'sensor' &&
+            request.resource.data.runs is list && request.resource.data.runs.size() <= 10 &&
+            request.resource.data.publishedAt == request.time;
+          allow delete: if false;
+        }
+      }
+
+      match /students/{uid} {
+        allow get: if signedIn() && request.auth.uid == uid || classTeacher(cid);
+        allow list: if classTeacher(cid);
+        allow create: if signedIn() && request.auth.uid == uid &&
+          request.resource.data.keys().hasOnly(['uid','groupId','studentCode','joinedAt']) &&
+          request.resource.data.uid == uid && request.resource.data.studentCode is string &&
+          request.resource.data.studentCode.size() >= 1 && request.resource.data.studentCode.size() <= 30 &&
+          request.resource.data.joinedAt == request.time &&
+          exists(groupPath(cid,request.resource.data.groupId)) &&
+          get(groupPath(cid,request.resource.data.groupId)).data.memberCount < get(groupPath(cid,request.resource.data.groupId)).data.maxMembers &&
+          getAfter(groupPath(cid,request.resource.data.groupId)).data.memberCount == get(groupPath(cid,request.resource.data.groupId)).data.memberCount + 1;
+        allow update, delete: if false;
+
+        match /responses/{phase} {
+          allow get: if signedIn() && request.auth.uid == uid || classTeacher(cid);
+          allow list: if classTeacher(cid);
+          allow create: if signedIn() && request.auth.uid == uid && member(cid) &&
+            phase in ['pre','post'] && request.resource.data.phase == phase &&
+            request.resource.data.instrumentId == 'lauric-concept' &&
+            request.resource.data.instrumentVersion == 'v1.0' &&
+            request.resource.data.classId == cid && request.resource.data.studentUid == uid &&
+            request.resource.data.groupId == get(studentPath(cid)).data.groupId &&
+            request.resource.data.studentCode == get(studentPath(cid)).data.studentCode &&
+            request.resource.data.submittedAt == request.time && request.resource.data.revision == 0 &&
+            request.resource.data.exposedBeforeSubmission == false &&
+            request.resource.data.keys().hasOnly(['instrumentId','instrumentVersion','phase','classId','groupId','studentUid','studentCode','answers','submittedAt','exposedBeforeSubmission','revision']) &&
+            completeAnswers(request.resource.data.answers) &&
+            (phase == 'pre' || (preSubmitted(cid) && exists(/databases/$(database)/documents/classes/$(cid)/students/$(uid)/work/conclusion)));
+          allow update, delete: if false;
+          match /revisions/{revision} { allow get, list, create: if classTeacher(cid); allow update, delete: if false; }
+        }
+        match /work/{wid} {
+          allow get: if signedIn() && request.auth.uid == uid || classTeacher(cid);
+          allow list: if classTeacher(cid);
+          allow create, update: if wid == 'conclusion' && signedIn() && request.auth.uid == uid && preSubmitted(cid) &&
+            request.resource.data.keys().hasOnly(['reflection','updatedAt']) &&
+            request.resource.data.reflection is map && request.resource.data.updatedAt == request.time;
+          allow delete: if false;
+        }
+        match /ack/{aid} {
+          allow get: if signedIn() && request.auth.uid == uid || classTeacher(cid);
+          allow list: if classTeacher(cid);
+          allow create, update: if aid == 'current' && signedIn() && request.auth.uid == uid && preSubmitted(cid) &&
+            request.resource.data.keys().hasOnly(['revision','batchId','confirmedAt']) &&
+            request.resource.data.revision == get(/databases/$(database)/documents/classes/$(cid)/groups/$(get(studentPath(cid)).data.groupId)/batches/current).data.revision &&
+            request.resource.data.batchId == get(/databases/$(database)/documents/classes/$(cid)/groups/$(get(studentPath(cid)).data.groupId)/batches/current).data.batchId &&
+            request.resource.data.confirmedAt == request.time;
+          allow delete: if false;
+        }
+      }
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

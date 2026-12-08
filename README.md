@@ -1,109 +1,43 @@
-# 버니어 척척박사 ② — 로르산 냉각 곡선 탐구 앱
+# 로르산 냉각 곡선 탐구
 
-중학교 3학년 과학 〈상태 변화와 열에너지〉 — **로르산(라우르산) 냉각 곡선** 실험을 위한
-단일 페이지 웹앱입니다. 학생이 직접 실험하며 Vernier Go Direct 온도 센서로 데이터를
-자동 측정하고, 스스로 분석한 뒤, 생성형 AI가 평가·피드백해 줍니다.
+중학교 3학년 로르산 냉각·응고 실험 앱. 연구자 개발 초안 `lauric-concept` `v1.0` 사전 검사 → 예상 → 센서 측정·모둠 공유 → 그래프 분석·자기 결론 → 사후 검사 → 탐구 노트 순서로 진행한다. 생성형 AI 평가는 사용하지 않는다.
 
-**교육 철학:** "설정은 앱이, 탐구는 학생이" · POE(예상→관찰→설명) · AI는 정답을 먼저 주지 않는다.
+## Firebase Spark 무료 요금제 구조
 
-## 화면 흐름 (STEP 0 → 6)
+- `public/`: Cloudflare Pages 또는 다른 정적 호스팅에 배포할 학생·교사 웹 앱. Firebase Authentication과 Firestore 클라이언트 SDK만 사용한다.
+- `firestore.rules`: 교사, 학생, 모둠, 실험자, 최초 응답의 접근 권한을 제한한다. Cloud Functions가 필요 없다.
+- `teacher-answer-key.json`: 교사 전용 문항 정답 키. **`public/`에 복사하지 않는다.** 교사 화면에서 Firestore `answerKeys/lauric-v1`에 한 번 설치한다.
+- `firebase-functions/`: Blaze 요금제용 이전 구현을 참고 자료로 보존한다. 현재 `firebase.json` 배포 대상이 아니다.
+- `cloud-run/`, `supabase/`: 과거 구현 이력. 새 앱은 호출하지 않는다. `/api/evaluate`는 503, `/api/share-config`는 410이다.
 
-| STEP | 이름 | 핵심 |
-|---|---|---|
-| 0 | 도입·예상(Predict) | 예상 선택 + 이유 서술 |
-| 1 | 실험 준비 | 체크리스트로 실제 실험 먼저 진행 |
-| 2 | 센서 연결 | Web Bluetooth로 Go Direct 연결 (+ 데모 모드) |
-| 3 | 데이터 수집 | 실시간 온도 + 자동/수동 기록 + 냉각 곡선 |
-| 4 | 탐구 질문 | 그래프 기반 순차 질문(Observe·Explain) |
-| 5 | AI 평가 | 성공 여부·잘된 점·보완점·오개념 안내 |
-| 6 | 보고서·인쇄 | 전체 보고서 조립 + `window.print()` |
+Spark 플랜에도 Firestore 읽기·쓰기·저장 용량의 무료 할당량이 있다. 측정값을 과도하게 수집하지 않도록 한 묶음 최대 3,000점·10회로 제한한다. 학급마다 사용량을 Firebase Console에서 확인한다. 실시간 리스너를 쓰지 않고 필요한 화면에서만 읽는다. 실제 실험 전 학생·교사 브라우저에서 접근 흐름을 검증한다.
 
-## 파일 구성
+## `rauric` 연결 순서
 
-```
-index.html              ★ 자체 완결형 단일 파일 — 화면 구조 + 스타일(CSS) +
-                          godirect 라이브러리 + 전체 로직(JS)이 모두 인라인.
-                          더블클릭(file://)으로 열어도 깨지지 않습니다.
-functions/api/evaluate.js   Cloudflare Pages Function — AI 평가 프록시(키 비노출)
-README.md               이 문서
-.claude/launch.json     로컬 미리보기용 정적 서버 설정
-```
+1. Firebase Console에서 `rauric` 프로젝트를 연다. 2026-12-08 기준 Authentication의 **익명**, **이메일/비밀번호** 제공업체와 기본 Firestore 데이터베이스(서울)가 생성되어 있다.
+2. 웹 공개 구성은 `public/firebase-config.js`에 있다. Firebase 웹 구성값은 브라우저에서 사용하므로 Git 기반 정적 배포에도 포함한다. 서비스 계정 키와 교사 비밀번호는 넣지 않는다.
+3. `rauric` 프로젝트에는 2026-12-08에 `firestore.rules`를 콘솔에서 게시했다. 이후 규칙을 바꾸면 저장소 루트에서 `npx firebase-tools login`, `npx firebase-tools use rauric`, `npx firebase-tools deploy --only firestore:rules`를 실행한다. `firebase.json`은 Firestore 규칙만 배포한다.
+4. 교사 이메일/비밀번호 계정 `sirlma111216@gmail.com`과 해당 UID의 `teachers/{교사_UID}` 문서(Boolean `active = true`)를 2026-12-08에 만들었다. 앱의 보안 규칙은 클라이언트의 교사 문서 생성을 거부한다. 추가 교사는 Firebase Console 관리자가 같은 절차로 등록한다.
+5. 교사 전용 `answerKeys/lauric-v1` 문서도 2026-12-08에 설치했다. `https://rauric.web.app/teacher.html`에서 교사 계정으로 로그인하면 기록 조회·점수 내보내기가 가능하다. 같은 화면의 **6개 반 응답 대시보드**에서 별도 저장된 자료의 반별 요약, 문항별 정답률, 학생별 응답과 CSV를 볼 수 있다. 문항 버전이 변경되면 `teacher-answer-key.json`을 선택하여 정답 키를 다시 설치한다. 학생 앱에는 정답·점수를 표시하지 않는다.
+6. 교사 화면에서 학급 이름·모둠 수·정원·측정 설정을 정해 학급을 생성한다. 발급된 `classId`가 **학급 초대 코드**, 각 `groupId`가 **모둠 초대 코드**다. 두 값은 무작위 UUID이므로 해당 학생에게만 전달하고 공개 게시하지 않는다. 학생은 두 코드와 별도의 익명 학생 코드를 입력한다.
+7. Authentication → Settings → Authorized domains에 배포 도메인을 추가한다. 정적 사이트는 `public/`을 배포한다. 웹 Bluetooth 센서는 지원 브라우저의 HTTPS 또는 localhost에서 사용한다.
+8. 두 학생 브라우저와 교사 브라우저로 가입, 사전 제출, 실험자 지정, 측정 공유, 개인 결론, 사후 제출, 교사 내보내기를 리허설한다. Firebase 사용량과 규칙 거부 로그를 확인한 뒤 실제 수업에 적용한다.
 
-> - `index.html` 한 파일만 있으면 프런트엔드가 동작합니다(외부 의존성: 구글 폰트뿐, 폰트 없어도 기본 글꼴로 표시).
-> - 센서 연결 코드·라이브러리는 기존 「버니어 척척박사」 온도센서 앱(`vernier-temp-test_7.html`)에서
->   동작하던 godirect 모듈을 그대로 재사용해 인라인으로 포함했습니다.
-> - AI 평가 기능만 `functions/`(Cloudflare Pages Functions) 배포가 필요합니다.
+Windows PowerShell 예:
 
-## 로컬 실행
-
-Web Bluetooth는 **https 또는 localhost**에서만 동작합니다.
-
-```bash
-npx http-server -p 8123 -c-1 .
-# http://localhost:8123 접속
+```powershell
+cd 'C:\Users\pc\OneDrive\OneDrive - 경희여자중학교\rauric\vernier02'
+npx firebase-tools login
+npx firebase-tools use rauric
+npx firebase-tools deploy --only firestore:rules
 ```
 
-센서가 없어도 STEP 2의 **"센서 없이 시연(데모)"** 버튼으로 가상 냉각 곡선을 그려 전체 흐름을 체험할 수 있습니다.
-(브라우저: Chrome · Edge · 웨일. iOS Safari는 Web Bluetooth 미지원 → 데모 모드 권장.)
+## 기록과 분석
 
-## Cloudflare Pages 배포
+사전·사후 최초 제출은 Firestore에서 수정·삭제할 수 없다. 교사 내보내기는 총점 10점과 별도의 답+까닭 3점 지표를 계산한다. 총점의 짝 비교는 사전·사후 10문항 완결, 동일 버전, 정답 미노출 개인만 포함한다. 앱의 로컬 저장은 진행 복구용이며 고부담 시험 보안 수단이 아니다. 정답 키가 공개 Git 저장소의 루트에 있다면 연구 대상자가 열람할 수 있으므로 운영 전 저장소 접근 권한을 제한하거나 별도 비공개 위치에 보관한다.
 
-1. 이 폴더를 Cloudflare Pages 프로젝트로 연결(또는 `npx wrangler pages deploy .`).
-   - 빌드 명령 없음(정적). 출력 디렉터리는 루트(`/`).
-   - `functions/` 폴더가 자동으로 Pages Functions로 배포됩니다 → `/api/evaluate` 엔드포인트 생성.
-2. **환경 변수**(Pages → Settings → Environment variables)에 키 등록:
-   - 기본(Gemini): `GEMINI_API_KEY` 만 설정하면 됨. (`AI_PROVIDER` 생략 시 `gemini`)
-   - 모델: 기본 **`gemini-3.1-flash-lite`** (코드 기본값). `GEMINI_MODEL`로 덮어쓸 수 있음.
-   - Claude로 교체: `AI_PROVIDER=claude` + `ANTHROPIC_API_KEY` (+ 선택 `CLAUDE_MODEL`)
-3. **API 키는 절대 클라이언트에 두지 않습니다.** 모든 호출은 `/api/evaluate` 프록시를 거칩니다.
+과거 Supabase 자료는 새 Firebase 시행으로 자동 이관하지 않는다. 기존 자료가 필요하면 별도로 백업하고 출처·측정 시점·스키마를 보존해 검토한다. Cloudflare의 앱 전용 `SUPABASE_URL`, `SUPABASE_ANON_KEY` 환경변수는 다른 앱의 사용 여부를 확인한 뒤 제거할 수 있다.
 
-### 🔑 API 키 보관 규칙 (중요)
-- **키를 소스 코드(`index.html`, `functions/*.js`)나 README에 절대 넣지 않습니다.** 깃에 올라가면 노출됩니다.
-- **프로덕션:** Cloudflare 대시보드의 환경변수 `GEMINI_API_KEY`에만 저장.
-- **로컬 테스트:** 프로젝트 루트의 **`.dev.vars`** 파일에 저장(이미 생성됨). 이 파일은 `.gitignore`에 등록되어 **GitHub로 전송되지 않습니다.**
-  ```bash
-  npx wrangler pages dev .   # .dev.vars의 키를 읽어 /api/evaluate가 로컬에서 동작
-  ```
-- 깃 저장소를 만들 때 `.dev.vars`가 추적되지 않는지 반드시 확인: `git status`에 나타나면 안 됩니다.
+## 로컬 개발
 
-> 참고: 받은 키가 `AQ.…` 형식이라 표준 AI Studio 키(`AIza…`)와 다릅니다. 만약 인증 오류(401/403)가 나면 [aistudio.google.com](https://aistudio.google.com/apikey)에서 발급한 `AIza…` 키로 교체하세요.
-
-## 모둠 간 데이터 공유 (공유 코드)
-
-센서가 모둠당 1개뿐인 현실을 고려해, **한 명이 측정 → 6자리 코드 발급 → 모둠원이 코드로 받아 각자 분석**하는 흐름을 지원합니다.
-
-- 앱 진입 시 **[① 직접 측정하기] / [② 코드로 데이터 받기]** 를 먼저 고릅니다.
-- ②로 들어와도 **예상하기(STEP 0)는 먼저 수행**합니다(남의 데이터를 보기 전에 자기 예상을 적어야 POE가 유지됨). 이후 STEP 1·2·3(센서 연결·측정)을 건너뛰고 바로 탐구 질문으로 갑니다.
-- 공유 데이터로 탐구 중이면 상단에 **"○모둠의 데이터로 탐구 중"** 배지가 뜨고, 보고서·CSV에도 **데이터 출처**가 남습니다.
-- payload에는 **학생 개인정보(이름·학교·반)가 들어가지 않습니다.** 모둠 이름은 선택 입력이며 익명 표기입니다.
-- 코드는 **7일 후 만료**되며, 발급 코드는 localStorage에 저장돼 새로고침 후에도 다시 볼 수 있습니다.
-- 업로드/다운로드가 실패해도 **내 데이터는 로컬에 그대로 남아 탐구를 계속**할 수 있습니다.
-
-### 설정
-1. **Supabase**: `supabase/schema.sql` 전체를 Supabase 대시보드 → SQL Editor 에 붙여넣고 실행.
-   (테이블은 RLS로 직접 접근 차단, `create_share_session` / `get_share_session` 두 함수만 개방)
-2. **Cloudflare Pages 환경변수**에 아래 두 개를 추가:
-
-| 변수 | 값 |
-|---|---|
-| `SUPABASE_URL` | 프로젝트 URL (`https://xxxx.supabase.co`) |
-| `SUPABASE_ANON_KEY` | anon public 또는 publishable 키 |
-
-> anon/publishable 키는 **공개되어도 안전한 구조**입니다(RLS 전면 차단 + 함수 2개만 개방). 다만 저장소에는 두지 않고 `/api/share-config`(Cloudflare Function)가 환경변수에서 읽어 내려줍니다. 로컬 개발용 값은 `.dev.vars`(gitignore)에 있습니다.
-> URL은 `/rest/v1/` 까지 붙여 넣어도 앱이 자동 정규화합니다.
-
-### 개인정보 보호
-- 학생 **이름·학교·반·날짜는 AI로 전송하지 않습니다.** 보고서(STEP 6, 클라이언트)에서만 사용합니다.
-- AI에는 **익명화된 측정 요약 + 답변 텍스트**만 전송됩니다
-  (`{ dataSummary, predictions, observeAnswers, explainAnswers }`).
-
-## 교사 설정 (STEP 3 하단 "⚙️ 교사 설정")
-
-| 항목 | 기본값 | 의미 |
-|---|---|---|
-| 측정 주기 | 2초 | 샘플링 간격(0.5~5초) |
-| 자동 시작 온도 | 55 ℃ | 이 온도 이하 + 하강 추세면 자동 기록 시작 |
-| 자동 종료 온도 | 33 ℃ | 이 온도 이하면 자동 기록 종료 |
-| 응고점 참고 | 43 ℃ | 그래프 참고선·평가 기준 |
-
-코드 상단 `CFG` 객체에서도 동일하게 조정할 수 있습니다(`app.js`).
+`npx http-server public -p 8123 -c-1`로 실행한다. `file://` 더블클릭에서는 모듈·Firebase가 작동하지 않는다. 기본 검사는 `node --test tests/*.test.mjs`다.
