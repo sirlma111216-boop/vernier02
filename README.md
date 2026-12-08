@@ -5,6 +5,7 @@
 ## Firebase Spark 무료 요금제 구조
 
 - `public/`: Cloudflare Pages 또는 다른 정적 호스팅에 배포할 학생·교사 웹 앱. Firebase Authentication과 Firestore 클라이언트 SDK만 사용한다.
+- `public/review.html`: 심사위원용 12단계 안내 체험. 로그인·센서·Firebase 쓰기 없이 앱 흐름을 시연하고, 마지막에 `review-stats.json`의 6개 반 집계만 표시한다. 배포 주소는 `https://vernier02.labbitory.com/review.html`이다.
 - `firestore.rules`: 교사, 학생, 모둠, 실험자, 최초 응답의 접근 권한을 제한한다. Cloud Functions가 필요 없다.
 - `teacher-answer-key.json`: 교사 전용 문항 정답 키. **`public/`에 복사하지 않는다.** 교사 화면에서 Firestore `answerKeys/lauric-v1`에 한 번 설치한다.
 - `firebase-functions/`: Blaze 요금제용 이전 구현을 참고 자료로 보존한다. 현재 `firebase.json` 배포 대상이 아니다.

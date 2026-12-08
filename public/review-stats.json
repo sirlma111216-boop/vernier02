@@ -1,0 +1,74 @@
+{
+  "dataset": "lauric_2026-06",
+  "overall": {
+    "students": 122,
+    "pre": 112,
+    "post": 106,
+    "paired": 100,
+    "preMean": 5.96,
+    "postMean": 7.38,
+    "pairedGain": 1.51
+  },
+  "classes": [
+    {
+      "code": "A",
+      "students": 20,
+      "pre": 20,
+      "post": 19,
+      "paired": 19,
+      "preMean": 6.9,
+      "postMean": 8.89,
+      "pairedGain": 2.11
+    },
+    {
+      "code": "B",
+      "students": 21,
+      "pre": 19,
+      "post": 19,
+      "paired": 18,
+      "preMean": 7,
+      "postMean": 8.74,
+      "pairedGain": 1.78
+    },
+    {
+      "code": "C",
+      "students": 19,
+      "pre": 17,
+      "post": 17,
+      "paired": 15,
+      "preMean": 5.76,
+      "postMean": 7.12,
+      "pairedGain": 1.8
+    },
+    {
+      "code": "D",
+      "students": 20,
+      "pre": 19,
+      "post": 17,
+      "paired": 17,
+      "preMean": 5.42,
+      "postMean": 6.88,
+      "pairedGain": 1.47
+    },
+    {
+      "code": "E",
+      "students": 22,
+      "pre": 19,
+      "post": 19,
+      "paired": 17,
+      "preMean": 6.16,
+      "postMean": 6.84,
+      "pairedGain": 1.06
+    },
+    {
+      "code": "F",
+      "students": 20,
+      "pre": 18,
+      "post": 15,
+      "paired": 14,
+      "preMean": 4.39,
+      "postMean": 5.27,
+      "pairedGain": 0.64
+    }
+  ]
+}
